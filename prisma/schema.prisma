@@ -1,0 +1,202 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL")
+}
+
+// Enums
+enum RiskTolerance {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TimeHorizon {
+  SHORT
+  MEDIUM
+  LONG
+}
+
+enum RecommendationStatus {
+  PENDING
+  APPLIED
+  DISMISSED
+}
+
+// User Model
+model User {
+  id            String        @id @default(uuid())
+  authUserId    String?       @unique @map("auth_user_id") // ID from Neon Auth / Stack
+  email         String        @unique
+  name          String?       // Optional name from auth provider
+  memberSince   Int           @default(2024) @map("member_since") // Year user joined
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  riskTolerance RiskTolerance @default(MEDIUM) @map("risk_tolerance")
+  timeHorizon   TimeHorizon   @default(MEDIUM) @map("time_horizon")
+  portfolioValue Float?       @default(0) @map("portfolio_value") // Last calculated total portfolio value
+
+  strategies            Strategy[]
+  portfolioValueSnapshots PortfolioValueSnapshot[]
+
+  @@map("users")
+}
+
+// Strategy Model - The "Strategy Genome"
+model Strategy {
+  id                    String   @id @default(uuid())
+  userId                String   @map("user_id")
+  name                  String
+  isActive              Boolean  @default(true) @map("is_active")
+  riskScore             Int      @map("risk_score") // 1-10
+  maxDrawdownTarget     Float    @map("max_drawdown_target") // e.g. 0.15 for 15%
+  timeframes            String[] // e.g. ["4h", "1d"]
+  indicatorBundle       String   @map("indicator_bundle") // e.g. "trend_follow"
+  takeProfitPct         Float    @map("take_profit_pct") // e.g. 0.05 => 5%
+  stopLossPct           Float    @map("stop_loss_pct") // e.g. 0.03 => 3%
+  positionSizePct       Float    @map("position_size_pct") // e.g. 0.02 => 2%
+  leverage              Float    @default(1.0)
+  leverageEnabled       Boolean  @default(false) @map("leverage_enabled")
+  investmentHorizonDays Int?     @map("investment_horizon_days") // e.g. 90, 365, etc.
+  capitalAtRisk         Float?   @map("capital_at_risk") // e.g. 10000.0
+  version               Int      @default(1)
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  user            User                          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  snapshots       StrategyPerformanceSnapshot[]
+  recommendations StrategyRecommendation[]
+  lineageEntries  StrategyLineageEntry[]
+  assets          StrategyAsset[]
+
+  @@map("strategies")
+}
+
+// Strategy Performance Snapshot
+model StrategyPerformanceSnapshot {
+  id                String   @id @default(uuid())
+  strategyId        String   @map("strategy_id")
+  windowStart       DateTime @map("window_start")
+  windowEnd         DateTime @map("window_end")
+  netReturn         Float    @map("net_return") // 0.12 => +12%
+  volatility        Float?
+  maxDrawdown       Float    @map("max_drawdown")
+  winRate           Float    @map("win_rate") // 0-1
+  tradesCount       Int      @map("trades_count")
+  riskAdjustedScore Float    @map("risk_adjusted_score") // computed score for ranking
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  strategy       Strategy               @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  lineageEntries StrategyLineageEntry[]
+
+  @@map("strategy_performance_snapshots")
+}
+
+// Portfolio Value Snapshot - Historical portfolio values over time
+model PortfolioValueSnapshot {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  timestamp     DateTime // Date/time of this snapshot
+  value         Float    // Total portfolio value at this timestamp
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, timestamp])
+  @@map("portfolio_value_snapshots")
+}
+
+// Strategy Recommendation
+model StrategyRecommendation {
+  id                       String               @id @default(uuid())
+  strategyId               String               @map("strategy_id")
+  createdAt                DateTime             @default(now()) @map("created_at")
+  title                    String // e.g. "Tighten your stop-loss"
+  description              String // human-readable explanation
+  currentStopLossPct       Float?               @map("current_stop_loss_pct")
+  suggestedStopLossPct     Float?               @map("suggested_stop_loss_pct")
+  currentTakeProfitPct     Float?               @map("current_take_profit_pct")
+  suggestedTakeProfitPct   Float?               @map("suggested_take_profit_pct")
+  currentPositionSizePct   Float?               @map("current_position_size_pct")
+  suggestedPositionSizePct Float?               @map("suggested_position_size_pct")
+  currentLeverage          Float?               @map("current_leverage")
+  suggestedLeverage        Float?               @map("suggested_leverage")
+  sourceBucket             String?              @map("source_bucket")
+  upliftEstimatePct        Float?               @map("uplift_estimate_pct") // 0.08 => +8%
+  status                   RecommendationStatus @default(PENDING)
+
+  strategy       Strategy               @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  lineageEntries StrategyLineageEntry[]
+
+  @@map("strategy_recommendations")
+}
+
+// Strategy Lineage Entry - Tracks evolution history
+model StrategyLineageEntry {
+  id                    String                       @id @default(uuid())
+  strategy              Strategy                     @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  strategyId            String                       @map("strategy_id")
+  createdAt             DateTime                     @default(now()) @map("created_at")
+  versionBefore         Int                          @map("version_before")
+  versionAfter          Int                          @map("version_after")
+  changes               Json // JSON representation of parameter changes
+  recommendation        StrategyRecommendation?      @relation(fields: [recommendationId], references: [id], onDelete: SetNull)
+  recommendationId      String?                      @map("recommendation_id")
+  sourceBucket          String?                      @map("source_bucket") // e.g. "RISK_HIGH_HORIZON_MEDIUM_CAPITAL_SMALL"
+  upliftEstimatePct     Float?                       @map("uplift_estimate_pct") // estimated improvement from recommendation
+  performanceSnapshot   StrategyPerformanceSnapshot? @relation(fields: [performanceSnapshotId], references: [id], onDelete: SetNull)
+  performanceSnapshotId String?                      @map("performance_snapshot_id")
+
+  @@map("strategy_lineage_entries")
+}
+
+// Strategy Asset - Assets being traded by a strategy
+model StrategyAsset {
+  id         String   @id @default(uuid())
+  strategy   Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  strategyId String   @map("strategy_id")
+  symbol     String // e.g. "ETHUSD", "AAPL", "GDX"
+  name       String // e.g. "Ethereum", "Apple Inc.", "VanEck Gold Miners ETF"
+  type       String // e.g. "Crypto", "Stock", "ETF"
+  allocation Float // e.g. 25.5 for 25.5%
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([strategyId])
+  @@map("strategy_assets")
+}
+
+// Price - OHLCV price data for assets
+model Price {
+  id        String   @id @default(uuid())
+  symbol    String // e.g. "AAPL", "SPY", "BTC"
+  timeframe String // e.g. "1d", "4h", "1h"
+  timestamp DateTime // start timestamp of the bar
+  open      Float
+  high      Float
+  low       Float
+  close     Float
+  volume    Float? // optional volume, default null if unknown
+  source    String? // optional data source identifier (e.g. "ALPHA_VANTAGE", "BINANCE", "MOCK")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([symbol, timeframe, timestamp])
+  @@index([symbol, timeframe, timestamp])
+  @@map("prices")
+}
+
+// AppConfig - Global application configuration
+model AppConfig {
+  id                      String   @id @default("global")
+  orchestratorEnabled     Boolean  @default(false) @map("orchestrator_enabled")
+  orchestratorScheduleMinutes Int?  @default(15) @map("orchestrator_schedule_minutes") // Schedule in minutes (e.g., 15 = every 15 minutes)
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  @@map("app_config")
+}

@@ -1,0 +1,187 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* <CHANGE> Gatsby dark theme with cyan/purple brand colors */
+:root {
+  --background: #121212;
+  --foreground: #fafafa;
+  --card: #1e1e1e;
+  --card-foreground: #fafafa;
+  --popover: #1e1e1e;
+  --popover-foreground: #fafafa;
+  --primary: #786EFF;
+  --primary-foreground: #fafafa;
+  --secondary: #2d2d2d;
+  --secondary-foreground: #fafafa;
+  --muted: #353535;
+  --muted-foreground: #999999;
+  --accent: #4ade80;
+  --accent-foreground: #121212;
+  --destructive: #dc2626;
+  --destructive-foreground: #fafafa;
+  --border: #404040;
+  --input: #2d2d2d;
+  --ring: #786EFF;
+  --chart-1: #786EFF;
+  --chart-2: #4ade80;
+  --chart-3: #60e5a3;
+  --chart-4: #fbbf24;
+  --chart-5: #f97316;
+  --radius: 0.75rem;
+  --success: #22c55e;
+  --warning: #fbbf24;
+}
+
+.dark {
+  --background: #121212;
+  --foreground: #fafafa;
+  --card: #1E2022;
+  --card-foreground: #fafafa;
+  --popover: #1e1e1e;
+  --popover-foreground: #fafafa;
+  --primary: #786EFF;
+  --primary-foreground: #fafafa;
+  --secondary: #2d2d2d;
+  --secondary-foreground: #fafafa;
+  --muted: #353535;
+  --muted-foreground: #999999;
+  --accent: #4ade80;
+  --accent-foreground: #121212;
+  --destructive: #dc2626;
+  --destructive-foreground: #fafafa;
+  --border: #404040;
+  --input: #2d2d2d;
+  --ring: #786EFF;
+}
+
+@theme inline {
+  --font-sans: "Geist", "Geist Fallback";
+  --font-mono: "Geist Mono", "Geist Mono Fallback";
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Custom styling for Stack Auth SignIn button to match Gatsby design */
+@layer components {
+  /* Target Stack Auth primary button (sign in button) - multiple selector strategies */
+  /* Exclude OAuth buttons by using :not() selector */
+  .gatsby-signin-wrapper button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]),
+  .gatsby-signin-wrapper button[data-stack-button="primary"],
+  .gatsby-signin-wrapper form button[type="submit"]:not([data-stack-button="oauth"]),
+  [data-stack-component="SignIn"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]),
+  [data-stack-component="SignIn"] button[data-stack-button="primary"],
+  [data-stack-component="SignIn"] form button[type="submit"]:not([data-stack-button="oauth"]),
+  .stack-button-primary:not([data-stack-button="oauth"]),
+  button[class*="stack-button"][class*="primary"]:not([class*="oauth"]),
+  button[class*="stack"][class*="button"]:not([class*="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]),
+  /* More generic selectors for Stack Auth buttons, excluding OAuth */
+  div[class*="stack"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]),
+  form[class*="stack"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]) {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 52px !important;
+    padding: 8px 12px !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 6px !important;
+    border-radius: 35px !important;
+    border: 1px solid #786EFF !important;
+    background: linear-gradient(90deg, rgba(120, 110, 255, 0.40) 0%, rgba(42, 37, 103, 0.40) 100%) !important;
+    color: var(--foreground) !important;
+    font-weight: 500 !important;
+    transition: all 0.2s ease !important;
+    cursor: pointer !important;
+  }
+
+  /* Note: OAuth buttons (Google, Apple, etc.) are intentionally NOT styled 
+     to keep their original Stack Auth appearance */
+
+  /* Hover state */
+  .gatsby-signin-wrapper button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):hover,
+  .gatsby-signin-wrapper button[data-stack-button="primary"]:hover,
+  .gatsby-signin-wrapper form button[type="submit"]:not([data-stack-button="oauth"]):hover,
+  [data-stack-component="SignIn"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):hover,
+  [data-stack-component="SignIn"] button[data-stack-button="primary"]:hover,
+  [data-stack-component="SignIn"] form button[type="submit"]:not([data-stack-button="oauth"]):hover,
+  .stack-button-primary:not([data-stack-button="oauth"]):hover,
+  button[class*="stack-button"][class*="primary"]:not([class*="oauth"]):hover,
+  button[class*="stack"][class*="button"]:not([class*="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):hover,
+  div[class*="stack"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):hover,
+  form[class*="stack"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):hover {
+    background: linear-gradient(90deg, rgba(120, 110, 255, 0.50) 0%, rgba(42, 37, 103, 0.50) 100%) !important;
+    border-color: #8B82FF !important;
+  }
+
+  /* Active/pressed state */
+  .gatsby-signin-wrapper button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):active,
+  .gatsby-signin-wrapper button[data-stack-button="primary"]:active,
+  .gatsby-signin-wrapper form button[type="submit"]:not([data-stack-button="oauth"]):active,
+  [data-stack-component="SignIn"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):active,
+  [data-stack-component="SignIn"] button[data-stack-button="primary"]:active,
+  [data-stack-component="SignIn"] form button[type="submit"]:not([data-stack-button="oauth"]):active,
+  .stack-button-primary:not([data-stack-button="oauth"]):active,
+  button[class*="stack-button"][class*="primary"]:not([class*="oauth"]):active,
+  button[class*="stack"][class*="button"]:not([class*="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):active,
+  div[class*="stack"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):active,
+  form[class*="stack"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):active {
+    background: linear-gradient(90deg, rgba(120, 110, 255, 0.30) 0%, rgba(42, 37, 103, 0.30) 100%) !important;
+  }
+
+  /* Disabled state */
+  .gatsby-signin-wrapper button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):disabled,
+  .gatsby-signin-wrapper button[data-stack-button="primary"]:disabled,
+  .gatsby-signin-wrapper form button[type="submit"]:not([data-stack-button="oauth"]):disabled,
+  [data-stack-component="SignIn"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):disabled,
+  [data-stack-component="SignIn"] button[data-stack-button="primary"]:disabled,
+  [data-stack-component="SignIn"] form button[type="submit"]:not([data-stack-button="oauth"]):disabled,
+  .stack-button-primary:not([data-stack-button="oauth"]):disabled,
+  button[class*="stack-button"][class*="primary"]:not([class*="oauth"]):disabled,
+  button[class*="stack"][class*="button"]:not([class*="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):disabled,
+  div[class*="stack"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):disabled,
+  form[class*="stack"] button[type="submit"]:not([data-stack-button="oauth"]):not([aria-label*="Google"]):not([aria-label*="google"]):disabled {
+    opacity: 0.5 !important;
+    cursor: not-allowed !important;
+  }
+}
+
